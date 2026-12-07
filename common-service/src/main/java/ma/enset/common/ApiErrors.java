@@ -18,10 +18,7 @@ public class ApiErrors {
         return failure.<BusinessRejection>getDetails()
                 .map(detail -> problem(detail.status(), detail.message()))
                 .orElseGet(() -> {
-                    Throwable cause = failure.getCause();
-                    if (cause instanceof AggregateNotFoundException ||
-                            (cause != null && cause.getMessage() != null &&
-                                    cause.getMessage().contains(AggregateNotFoundException.class.getName()))) {
+                    if (failure.getCause() instanceof AggregateNotFoundException) {
                         return problem(404, "Agrégat introuvable.");
                     }
                     return problem(503, "La commande n’a pas pu être confirmée.");

@@ -7,6 +7,11 @@ cd "$(dirname "$0")/.."
 build_dir="$(mktemp -d /tmp/enset-compose.XXXXXX)"
 trap 'rm -rf -- "$build_dir"' EXIT
 git ls-files -co --exclude-standard -z |
+    while IFS= read -r -d '' entry; do
+        if [[ -e "$entry" || -L "$entry" ]]; then
+            printf '%s\0' "$entry"
+        fi
+    done |
     tar --null -T - -cf - |
     tar -xf - -C "$build_dir"
 docker compose --project-directory "$build_dir" -f "$build_dir/docker-compose.yml" build "$@"

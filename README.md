@@ -63,6 +63,16 @@ Le `CommandGateway` transmet les commandes Axon. Chaque agrégat valide les règ
 
 *Figure 3 — Événements métier persistés, avec identifiant et séquence d’agrégat.*
 
+
+<details>
+<summary>Autres preuves de cette étape</summary>
+
+![Requêtes SQL sur les deux bases et leurs jetons de suivi.](docs/screenshots/19-h2-projections.png)
+
+*Requêtes SQL sur les deux bases et leurs jetons de suivi.*
+
+</details>
+
 ## 8. Microservice de gestion des bénéficiaires
 
 `BeneficiaryAggregate` produit `BeneficiaryCreatedEvent`. Le prénom, le nom et le type sont obligatoires. `PHYSICAL` et `LEGAL` sont les deux valeurs acceptées. Le RIB marocain du POC est une chaîne de 24 chiffres, y compris les zéros initiaux. La méthode privée simule le contrôle de format, sans vérifier la clé de contrôle ni l’existence d’un compte auprès d’une banque.
@@ -70,6 +80,20 @@ Le `CommandGateway` transmet les commandes Axon. Chaque agrégat valide les règ
 ![Refus du RIB invalide](docs/screenshots/08-invalid-rib-rejected.png)
 
 *Figure 4 — Le test HTTP reçoit un statut 422 pour un RIB trop court.*
+
+
+<details>
+<summary>Autres preuves de cette étape</summary>
+
+![Création PHYSICAL acceptée avec HTTP 202.](docs/screenshots/07-beneficiary-creation-success.png)
+
+*Création PHYSICAL acceptée avec HTTP 202.*
+
+![Données projetées par le service bénéficiaires.](docs/screenshots/09-beneficiaries-list.png)
+
+*Données projetées par le service bénéficiaires.*
+
+</details>
 
 ## 9. Microservice de gestion des virements
 
@@ -89,15 +113,45 @@ Le montant est un `BigDecimal` strictement supérieur à 100 DH, avec deux déci
 | PENDING | Rejeter | REJECTED |
 | PENDING | Annuler | CANCELED |
 
-Les trois états finaux sont terminaux. Une transition depuis un état terminal reçoit HTTP 409. Un bénéficiaire inconnu reçoit HTTP 404. Un montant invalide, un RIB invalide ou un solde insuffisant reçoit HTTP 422.
+Les trois états finaux sont terminaux. Une transition depuis un état terminal reçoit HTTP 409. Une consultation ou une transition sur un virement absent reçoit HTTP 404. Un bénéficiaire inconnu à la création reçoit HTTP 404. Un montant invalide, un RIB invalide ou un solde insuffisant reçoit HTTP 422.
 
 ![Transition interdite](docs/screenshots/17-invalid-transition-rejected.png)
 
 *Figure 6 — Tentative d’annulation après exécution, rejetée avec HTTP 409.*
 
+
+<details>
+<summary>Autres preuves de cette étape</summary>
+
+![Montant égal à 100 DH refusé.](docs/screenshots/11-invalid-amount-rejected.png)
+
+*Montant égal à 100 DH refusé.*
+
+![Montant supérieur au solde fictif refusé.](docs/screenshots/12-insufficient-balance.png)
+
+*Montant supérieur au solde fictif refusé.*
+
+![Virement visible avec l’état PENDING.](docs/screenshots/13-transfer-pending.png)
+
+*Virement visible avec l’état PENDING.*
+
+![État EXECUTED après la commande d’exécution.](docs/screenshots/14-transfer-executed.png)
+
+*État EXECUTED après la commande d’exécution.*
+
+![État REJECTED après la commande de rejet.](docs/screenshots/15-transfer-rejected.png)
+
+*État REJECTED après la commande de rejet.*
+
+![État CANCELED après la commande d’annulation.](docs/screenshots/16-transfer-canceled.png)
+
+*État CANCELED après la commande d’annulation.*
+
+</details>
+
 ## 11. Assistant conversationnel et protocole MCP
 
-Le client synchrone Spring AI contacte `/mcp` sur les deux services métier. Il négocie une session, découvre les outils et transmet leurs descriptions à `ChatClient`. Les appels d’outils empruntent MCP Streamable HTTP. L’interface affiche l’historique de la session Angular et les noms des outils consultés.
+Le client synchrone Spring AI contacte `/mcp` sur les deux services métier. Il négocie une session, découvre les outils et transmet leurs descriptions à `ChatClient`. Les appels d’outils empruntent MCP Streamable HTTP. Ollama choisit le nom de l’outil et ses arguments. Le chatbot valide et met en forme les résultats structurés avec les montants en dirhams, les états réels et aucun RIB. L’interface affiche l’historique de la session Angular et les noms des outils consultés.
 
 | Serveur | Outils |
 |---|---|
@@ -110,6 +164,10 @@ Le client synchrone Spring AI contacte `/mcp` sur les deux services métier. Il 
 
 *Figure 7 — Découverte et appels JSON-RPC des six outils sur les deux serveurs.*
 
+![Conversation avec l’assistant](docs/screenshots/21-chatbot-conversation.png)
+
+*Consultation d’un bénéficiaire fictif sélectionné, avec indication de l’outil MCP utilisé.*
+
 ## 12. Discovery Service
 
 La Gateway, les deux services métier et le chatbot sont enregistrés comme clients Eureka.
@@ -117,6 +175,16 @@ La Gateway, les deux services métier et le chatbot sont enregistrés comme clie
 ![Tableau de bord Eureka](docs/screenshots/03-eureka-dashboard.png)
 
 *Figure 8 — Services clients enregistrés dans Eureka.*
+
+
+<details>
+<summary>Autres preuves de cette étape</summary>
+
+![Tableau de bord Axon avec les applications métier connectées.](docs/screenshots/04-axon-server-dashboard.png)
+
+*Tableau de bord Axon avec les applications métier connectées.*
+
+</details>
 
 ## 13. Config Service
 
@@ -146,6 +214,28 @@ Le portail comporte un tableau de bord, deux écrans de gestion et la conversati
 
 *Figure 12 — Actions disponibles pour les virements en attente et état final des virements traités.*
 
+
+<details>
+<summary>Autres preuves de cette étape</summary>
+
+![Répertoire et détail d’un bénéficiaire fictif.](docs/screenshots/23-beneficiaries-interface.png)
+
+*Répertoire et détail d’un bénéficiaire fictif.*
+
+![Formulaire d’ajout de bénéficiaire.](docs/screenshots/25-create-beneficiary-form.png)
+
+*Formulaire d’ajout de bénéficiaire.*
+
+![Formulaire de création de virement.](docs/screenshots/26-create-transfer-form.png)
+
+*Formulaire de création de virement.*
+
+![Interface de conversation avant envoi.](docs/screenshots/27-chatbot-interface.png)
+
+*Interface de conversation avant envoi.*
+
+</details>
+
 ## 16. Docker et Docker Compose
 
 Compose orchestre huit services. Les hôtes internes sont des noms DNS Compose. Axon conserve l’Event Store et ses métadonnées dans des volumes nommés. Chaque base H2 possède son propre volume. Les routes publiques de démonstration et les interfaces techniques sont liées à la boucle locale.
@@ -171,6 +261,10 @@ GitHub Actions compile le réacteur Maven, exécute les tests backend, installe 
 
 Pour un déploiement, préparer un hôte Docker Compose avec le dépôt dans `/srv/enset`, l’accès Git et GHCR si nécessaire, la configuration du modèle Ollama et les ports locaux accessibles par tunnel ou reverse proxy HTTPS. Créer l’environnement GitHub `demonstration` et ses secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` et `DEPLOY_KNOWN_HOSTS`. Activer `DEPLOY_ENABLED=true`, puis lancer manuellement le workflow avec l’option `deploy`. Il synchronise le SHA exact, télécharge les images vérifiées et attend le démarrage avec `docker compose up --wait`.
 
+![Pipeline GitHub Actions](docs/screenshots/30-github-actions.png)
+
+*Compte rendu de l’exécution GitHub Actions. La vérification et les sept builds ont abouti. Le déploiement conditionnel a été ignoré.*
+
 ## 18. Proposition de sécurité
 
 L’architecture cible prévoit Keycloak et OpenID Connect avec Authorization Code et PKCE. Chaque microservice valide le JWT et vérifie le rôle et la propriété de la ressource. Les communications internes utilisent TLS, éventuellement mTLS. Les accès MCP utilisent une identité déléguée et une portée de lecture. Le POC publie des outils de consultation et les accès Compose locaux. Keycloak, le RBAC et TLS sont décrits dans la [proposition de sécurité](docs/architecture/securite.md).
@@ -193,7 +287,7 @@ scripts/build-compose.sh
 docker compose up -d --no-build --wait
 ```
 
-En exécution locale, Axon tourne dans Docker et les JVM utilisent `localhost`. Les modes Java local et Compose complet partagent des ports et s’utilisent séparément.
+En exécution locale, sélectionnez Java 21 dans `JAVA_HOME` avant de vérifier avec `mvn -v`. Sur ce Mac, le JDK Homebrew est sous `/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`. Axon tourne dans Docker et les JVM utilisent `localhost`. Les modes Java local et Compose complet partagent des ports et s’utilisent séparément.
 
 ```bash
 mvn -B verify
@@ -226,7 +320,7 @@ curl -i http://localhost:8080/api/beneficiaries \
 
 ## 21. Résultats des tests
 
-Les procédures et les résultats relevés figurent dans [VALIDATION.md](VALIDATION.md). Le script API utilise exclusivement des données fictives. Avec Compose, les ports MCP restent internes. Pour vérifier la partie HTTP seule, lancer le script avec `SKIP_DIRECT_MCP=1`.
+Les procédures et les résultats relevés figurent dans [VALIDATION.md](VALIDATION.md). Le script API utilise exclusivement des données fictives. Avec Compose, les ports MCP restent internes. Pour vérifier la partie HTTP sous Compose, lancer le script avec `SKIP_DIRECT_MCP=1`. Le script de conversation utilise le bénéficiaire préparé par le test API.
 
 ```bash
 mvn -B verify
@@ -241,6 +335,10 @@ Activer `VERIFY_LLM=1` pour inclure la conversation dans Playwright et `CAPTURE_
 ![Tests Maven](docs/screenshots/28-maven-tests.png)
 
 *Figure 14 — Résultats du réacteur Maven et des tests Axon et MCP.*
+
+![Historique Git](docs/screenshots/31-git-commits.png)
+
+*Historique Git capturé pendant la validation.*
 
 ## 22. Tableau de conformité avec les neuf questions de l’examen
 

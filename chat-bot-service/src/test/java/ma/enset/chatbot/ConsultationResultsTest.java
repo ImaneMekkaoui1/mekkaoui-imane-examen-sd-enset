@@ -4,8 +4,6 @@ import java.util.List;
 import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.tool.ToolCallback;
-import org.springframework.ai.tool.definition.ToolDefinition;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -38,16 +36,6 @@ class ConsultationResultsTest {
 
     private void call(String name, String json) throws Exception {
         String payload = mapper.writeValueAsString(List.of(Map.of("type", "text", "text", json)));
-        results.capture(new ToolCallback() {
-            @Override
-            public ToolDefinition getToolDefinition() {
-                return ToolDefinition.builder().name(name).description(name).inputSchema("{}").build();
-            }
-
-            @Override
-            public String call(String arguments) {
-                return payload;
-            }
-        }).call("{}");
+        results.accept(name, payload);
     }
 }

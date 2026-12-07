@@ -7,18 +7,23 @@ java_bin="${JAVA_HOME:+$JAVA_HOME/bin/}java"
 if [[ "${1:-}" == stop ]]; then
     for pidfile in .data/run/*.pid; do
         [[ -f "$pidfile" ]] || continue
+        service="$(basename "$pidfile" .pid)"
         pid="$(cat "$pidfile")"
-        if ps -ww -p "$pid" -o args= | grep -Eq -- "($(basename "$pidfile" .pid)/target/|[.]data/run/$(basename "$pidfile" .pid)[.]jar)"; then
+        if ps -ww -p "$pid" -o args= | grep -Eq -- "($service/target/|[.]data/run/$service[.]jar)"; then
             kill "$pid"
-            for _ in $(seq 1 20); do
-                state="$(ps -p "$pid" -o stat= | tr -d ' ' || true)"
-                [[ -n "$state" && "$state" != Z* ]] || break
-                sleep 1
-            done
-            if [[ -n "$state" && "$state" != Z* ]]; then
-                printf 'Le processus %s est toujours actif.\n' "$pid" >&2
-                exit 1
-            fi
+        fi
+    done
+    for pidfile in .data/run/*.pid; do
+        [[ -f "$pidfile" ]] || continue
+        pid="$(cat "$pidfile")"
+        for _ in $(seq 1 60); do
+            state="$(ps -p "$pid" -o stat= | tr -d ' ' || true)"
+            [[ -n "$state" && "$state" != Z* ]] || break
+            sleep 1
+        done
+        if [[ -n "$state" && "$state" != Z* ]]; then
+            printf 'Le processus %s est toujours actif.\n' "$pid" >&2
+            exit 1
         fi
         rm "$pidfile"
     done
@@ -53,9 +58,21 @@ start() {
 }
 
 docker compose up -d --wait axon-server
+export EUREKA_INSTANCE_IP_ADDRESS="${EUREKA_INSTANCE_IP_ADDRESS:-127.0.0.1}"
 start discovery-service 8761
 start config-service 8888
 start beneficiary-service 8081
 start transfer-service 8082
 start chat-bot-service 8083
 start gateway-service 8080
+
+for _ in $(seq 1 45); do
+    if curl -fsS http://127.0.0.1:8080/api/beneficiaries >/dev/null 2>&1 &&
+        curl -fsS http://127.0.0.1:8080/api/transfers >/dev/null 2>&1; then
+        printf 'Routes métier disponibles sur la Gateway.\n'
+        exit 0
+    fi
+    sleep 1
+done
+printf 'Les routes métier ne répondent pas sur la Gateway.\n' >&2
+exit 1

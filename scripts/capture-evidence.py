@@ -37,7 +37,7 @@ def transcript(page, name, title, source, text):
     page.set_content(f"<meta charset=utf-8><style>{STYLE}</style><main><header>"
                      f"<h1>{html.escape(title)}</h1><p>{html.escape(source)}</p></header>"
                      f"<pre>{html.escape(text.strip())}</pre></main>")
-    screenshot(page, name)
+    page.locator("main").screenshot(path=IMAGES / f"{name}.png", animations="disabled")
 
 
 def diagrams(page):
@@ -63,7 +63,9 @@ def diagrams(page):
         }""", {"library": library, "source": source})
         (ARCH / f"{name}.svg").write_text(svg, encoding="utf-8")
         if image:
-            screenshot(page, image)
+            page.locator("main").screenshot(path=IMAGES / f"{image}.png", animations="disabled")
+        else:
+            page.locator("#diagram").screenshot(path=ARCH / f"{name}.png", animations="disabled")
 
 
 def service_views(page):
@@ -80,8 +82,12 @@ def service_views(page):
     with urlopen("http://localhost:8888/beneficiary-service/default") as response:
         model = json.load(response)
         assert model["propertySources"]
-    with urlopen("http://localhost:8081/actuator/info") as response:
-        info = json.load(response)
+    if os.environ.get("CAPTURE_COMPOSE") == "1":
+        info = json.loads(shell("docker", "compose", "exec", "-T", "beneficiary-service",
+                                "curl", "-fsS", "http://localhost:8081/actuator/info"))
+    else:
+        with urlopen("http://localhost:8081/actuator/info") as response:
+            info = json.load(response)
     assert info["configuration"] == "config-repo"
     transcript(page, "05-config-server", "Configuration centralisée",
                "GET :8888/beneficiary-service/default et GET :8081/actuator/info",
@@ -95,11 +101,20 @@ def recorded_views(page):
         run = json.loads(file.read_text())
         title = run.pop("title")
         if file.stem == "20-mcp-tools":
+            mcp_lines = []
             for group in run.values():
+                handshake = group["initialize"]
+                mcp_lines.append(f"initialize → {handshake['serverInfo']['name']} · {handshake['protocolVersion']}")
+                mcp_lines.append(f"tools/list → {len(group['tools/list'])} outils")
                 for name, output in group["tools/call"].items():
                     content = json.loads(output["content"][0]["text"])
-                    if isinstance(content, list) and len(content) > 2:
-                        group["tools/call"][name] = {"éléments retournés": len(content), "deux premiers": content[:2]}
+                    items = content if isinstance(content, list) else [content]
+                    mcp_lines.append(f"tools/call {name} → {len(items)} résultat(s)")
+                    if items:
+                        mcp_lines.append(f"  Premier identifiant retourné : {items[0]['id']}")
+                mcp_lines.append("")
+            transcript(page, file.stem, title, "Relevé des échanges JSON-RPC de vérification", "\n".join(mcp_lines))
+            continue
         if isinstance(run.get("response"), list) and len(run["response"]) > 4:
             run["response"] = {"éléments retournés": len(run["response"]), "quatre premiers": run["response"][:4]}
         transcript(page, file.stem, title, "Relevé du test d’intégration exécuté",
@@ -111,7 +126,18 @@ def recorded_views(page):
         summary = [line for line in lines if "Tests run:" in line and "Time elapsed:" in line]
         summary.extend(lines[next(i for i, line in enumerate(lines) if "Reactor Summary" in line):])
         transcript(page, "28-maven-tests", "Compilation et tests Maven", "mvn -B verify", "\n".join(summary))
-    transcript(page, "29-docker-containers", "État des conteneurs du POC", "docker compose ps", shell("docker", "compose", "ps"))
+    h2 = os.getenv("H2_LOG")
+    if h2:
+        transcript(page, "19-h2-projections", "Projections H2 et jetons de suivi",
+                   "Requêtes SQL en lecture seule sur les fichiers des deux services", Path(h2).read_text())
+    transcript(page, "29-docker-containers", "État des conteneurs du POC", "docker compose ps",
+               shell("docker", "compose", "ps", "--format", "table {{.Name}}\t{{.Service}}\t{{.Status}}"))
+    run_id = os.getenv("GITHUB_RUN_ID")
+    if run_id:
+        workflow = json.loads(shell("gh", "run", "view", run_id, "--json", "headSha,url,conclusion,jobs"))
+        text = f"Commit {workflow['headSha'][:12]} · {workflow['conclusion']}\n\n"
+        text += "\n".join(f"{job['name']:<32} {job['status']:<12} {job['conclusion']}" for job in workflow["jobs"])
+        transcript(page, "30-github-actions", "Exécution GitHub Actions", workflow["url"], text)
     transcript(page, "31-git-commits", "Historique Git", "git log --date=iso-strict",
                shell("git", "log", "-10", "--date=iso-strict", "--format=%h %ad %s"))
 

@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""Génère le rapport à partir des résultats vérifiés et des captures locales."""
+
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+from PIL import Image as Raster
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.platypus import (
+    Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+)
+from reportlab.platypus.tableofcontents import TableOfContents
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "docs/report/Rapport_Examen_SD_Agentiques_Imane_Mekkaoui.pdf"
+SHOTS = ROOT / "docs/screenshots"
+REPOSITORY = "https://github.com/ImaneMekkaoui1/mekkaoui-imane-examen-sd-enset"
+INK = colors.HexColor("#14253a")
+ACCENT = colors.HexColor("#1e645b")
+MUTED = colors.HexColor("#516477")
+STYLE = getSampleStyleSheet()
+STYLE.add(ParagraphStyle("Cover", fontName="Helvetica-Bold", fontSize=30, leading=35, textColor=INK))
+STYLE.add(ParagraphStyle("CoverInfo", fontSize=13, leading=21, textColor=MUTED))
+STYLE.add(ParagraphStyle("Section", fontName="Helvetica-Bold", fontSize=21, leading=26, textColor=INK,
+                         spaceBefore=5, spaceAfter=15, keepWithNext=True))
+STYLE.add(ParagraphStyle("Subsection", fontName="Helvetica-Bold", fontSize=12, leading=16, textColor=ACCENT,
+                         spaceBefore=10, spaceAfter=4, keepWithNext=True))
+STYLE.add(ParagraphStyle("Body", fontSize=10.5, leading=16, textColor=INK, spaceAfter=9))
+STYLE.add(ParagraphStyle("Caption", fontName="Helvetica-Oblique", fontSize=9, leading=13, textColor=MUTED,
+                         alignment=TA_CENTER, spaceBefore=5, spaceAfter=13))
+
+
+class Report(SimpleDocTemplate):
+    def afterFlowable(self, flowable):
+        if isinstance(flowable, Paragraph) and flowable.style.name == "Section":
+            title = flowable.getPlainText()
+            anchor = f"chapitre-{title.split(' ', 1)[0]}"
+            self.canv.bookmarkPage(anchor)
+            self.canv.addOutlineEntry(title, anchor)
+            self.notify("TOCEntry", (0, title, self.page, anchor))
+
+
+def footer(canvas, doc):
+    width, height = A4
+    canvas.setTitle("Gestion distribuée des bénéficiaires et des virements")
+    canvas.setAuthor("Imane Mekkaoui")
+    canvas.setSubject("Examen Systèmes Distribués Agentiques — ENSET Mohammedia")
+    if doc.page == 1:
+        canvas.setFillColor(ACCENT)
+        canvas.rect(0, height - 14, width, 14, fill=1, stroke=0)
+        return
+    canvas.setStrokeColor(colors.HexColor("#d5e1e9"))
+    canvas.line(47, 44, width - 47, 44)
+    canvas.setFillColor(MUTED)
+    canvas.setFont("Helvetica", 9)
+    canvas.drawString(47, 29, "Imane Mekkaoui  ·  ENSET Mohammedia")
+    canvas.drawRightString(width - 47, 29, str(doc.page))
+
+
+def p(text, style="Body"):
+    return Paragraph(escape(text), STYLE[style])
+
+
+def subsection(title, text):
+    return [p(title, "Subsection"), p(text)]
+
+
+def figure(filename, caption, max_height=365):
+    image = SHOTS / filename
+    if not image.is_file():
+        image = ROOT / "docs/architecture" / filename
+    if not image.is_file():
+        return []
+    with Raster.open(image) as raster:
+        width, height = raster.size
+    scale = min(493 / width, max_height / height)
+    number = filename.split("-", 1)[0].lstrip("0")
+    prefix = f"Figure {number}" if number.isdecimal() else "Schéma"
+    return [KeepTogether([Image(str(image), width * scale, height * scale),
+                          p(f"{prefix} — {caption}", "Caption")])]
+
+
+def chapter(title, blocks):
+    return [PageBreak(), p(title, "Section"), *blocks]
+
+
+def grid(headers, rows, widths):
+    table = Table([[p(header, "Subsection") for header in headers],
+                   *[[p(cell) for cell in row] for row in rows]], colWidths=widths, repeatRows=1,
+                  hAlign="LEFT")
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e4f2ed")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f0f4f8")]),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.HexColor("#abd0c2")),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+    ]))
+    return [table, Spacer(1, 10)]
+
+
+def story():
+    toc = TableOfContents()
+    toc.levelStyles = [ParagraphStyle("TOC", fontSize=11, leading=23, textColor=INK)]
+    return [
+        Spacer(1, 67),
+        p("ENSET Mohammedia  /  Master SDIA", "CoverInfo"),
+        Spacer(1, 19),
+        p("Gestion distribuée des bénéficiaires et des virements", "Cover"),
+        Spacer(1, 15),
+        p("Rapport d’examen — Systèmes Distribués Agentiques", "CoverInfo"),
+        Spacer(1, 56),
+        p("Étudiante   Imane Mekkaoui", "CoverInfo"),
+        p("Enseignant   Pr. Mohamed Youssfi", "CoverInfo"),
+        p("Épreuve   7 décembre 2026", "CoverInfo"),
+        Spacer(1, 38),
+        Paragraph(f'<link href="{REPOSITORY}" color="#1e645b">{REPOSITORY}</link>', STYLE["Body"]),
+        PageBreak(), p("Table des matières", "Cover"), Spacer(1, 16), toc,
+        *chapter("Introduction", [
+            p("Le projet étudie la gestion des bénéficiaires et des virements à travers une preuve de concept bancaire. "
+              "Les commandes suivent les règles métier et alimentent un journal d’événements. Les consultations utilisent des "
+              "projections spécialisées. L’assistant interroge ces projections par MCP depuis le portail web."),
+            p("Le rapport reprend les neuf questions de l’énoncé. Les résultats proviennent d’essais locaux, de tests automatisés "
+              "et du pipeline GitHub Actions. Toutes les données de démonstration sont fictives."),
+        ]),
+        *chapter("1. Préparation et consignes à respecter", [
+            *subsection("Objectif", "Préparer le dépôt privé au format imposé, conserver l’historique du travail et remettre le code et le rapport."),
+            *subsection("Solution", "Le dépôt existant a été renommé mekkaoui-imane-examen-sd-enset et sa visibilité privée a été contrôlée. "
+                        "Le parent Maven gère Java 21, Spring Boot 3.5.13, Spring Cloud 2025.0.2, Spring AI 1.1.4 et Axon 4.12.0. "
+                        "Les six applications et les contrats partagés ont chacun un module."),
+            *subsection("Résultats et démarches restantes", "Les commits ont leurs dates d’origine. Les premiers intervalles mesurés, "
+                        "22 min 12 s et 17 min 03 s, s’écartent de la cible de 15 minutes. "
+                        "Le Google Sheet, le dépôt dans Classroom et la publication du dépôt à la fin de l’épreuve restent à effectuer."),
+            *figure("31-git-commits.png", "Historique Git horodaté de la réalisation."),
+        ]),
+        *chapter("2. Architecture et diagramme de classes", [
+            *subsection("Objectif et solution", "Distinguer l’accès utilisateur, les services métier, la configuration et les flux événementiels. "
+                        "Angular communique par la Gateway WebFlux. Les services consultent Config Server, s’enregistrent dans Eureka "
+                        "et traitent les commandes, requêtes et événements avec Axon Server. Les serveurs MCP exposent les seules lectures."),
+            *figure("01-technical-architecture.png", "Topologie du POC et sens des échanges."),
+            *figure("02-global-class-diagram.png", "Composants métier, agrégats et projections CQRS."),
+            *subsection("Vérification", "Les diagrammes Mermaid ont été rendus en SVG. Le routage HTTP, Eureka, l’import de configuration, "
+                        "la connexion Axon et les deux sessions MCP ont été observés pendant les essais."),
+            *figure("cqrs.png", "Écriture par événements et lecture par projection H2."),
+        ]),
+        *chapter("3. Service de gestion des bénéficiaires", [
+            *subsection("Objectif et implémentation", "L’API transmet CreateBeneficiaryCommand au CommandGateway. BeneficiaryAggregate "
+                        "valide le nom, le prénom, le type et le RIB. BeneficiaryCreatedEvent initialise son identifiant. Le processeur "
+                        "de suivi écrit BeneficiaryEntity dans H2 et le QueryGateway consulte la projection."),
+            *subsection("Contrôle RIB et résultats", "La méthode privée vérifie 24 chiffres ASCII et préserve les zéros initiaux. "
+                        "La simulation couvre le format. Les cinq essais Axon passent. Les essais HTTP créent PHYSICAL et LEGAL, "
+                        "consultent les objets projetés, reçoivent 422 pour un RIB invalide et 400 pour un prénom ou un type invalide."),
+            *figure("07-beneficiary-creation-success.png", "Création confirmée par une réponse 202."),
+            *figure("08-invalid-rib-rejected.png", "Refus du RIB de deux chiffres."),
+            *figure("09-beneficiaries-list.png", "Lecture de données issues de la projection."),
+        ]),
+        *chapter("4. Service de gestion des virements", [
+            *subsection("Objectif et implémentation", "CreateTransferCommand contient les données de transfert. Le montant BigDecimal "
+                        "dépasse 100 DH, possède au plus deux décimales et doit être couvert par le solde simulé de 10 000 DH. "
+                        "Une requête Axon interservices interroge la projection bénéficiaires. TransferCreatedEvent produit l’état PENDING."),
+            *grid(["Départ", "Commande", "Événement et état terminal"], [
+                ["PENDING", "ExecuteTransferCommand", "TransferExecutedEvent · EXECUTED"],
+                ["PENDING", "RejectTransferCommand", "TransferRejectedEvent · REJECTED"],
+                ["PENDING", "CancelTransferCommand", "TransferCanceledEvent · CANCELED"],
+            ], [80, 170, 245]),
+            *subsection("Essais et résultats", "Les 19 cas Axon vérifient NORMAL et INSTANT, le seuil, le solde, le bénéficiaire absent "
+                        "et les transitions après reconstruction par les événements. Les essais API retrouvent les états dans H2. "
+                        "Les valeurs 100 DH, 99,99 DH et 10 000,01 DH sont refusées. Une transition depuis un état terminal renvoie 409."),
+            *figure("13-transfer-pending.png", "Le premier état est visible dans la liste de lecture."),
+            *figure("17-invalid-transition-rejected.png", "Un virement exécuté reste dans son état terminal."),
+            *figure("18-axon-events.png", "Les créations et transitions apparaissent dans l’Event Store."),
+            *figure("19-h2-projections.png", "Requêtes SQL sur les deux fichiers H2 lors d’un arrêt contrôlé."),
+            *subsection("Limitation", "Une projection H2 neuve a retrouvé par rejeu un virement antérieur au redémarrage d’Axon. La simulation vérifie la capacité d’un compte par demande. Elle ne met pas à jour un solde comptable."),
+        ]),
+        *chapter("5. Assistant conversationnel", [
+            *subsection("Objectif", "Relier le chatbot aux modèles de lecture avec le protocole MCP."),
+            *subsection("Solution", "Les serveurs MCP exposent six outils et interrogent QueryGateway. Spring AI initialise les deux "
+                        "sessions Streamable HTTP, découvre tools/list et exécute tools/call. ChatClient et Ollama choisissent "
+                        "l’outil. ConsultationResults lit le résultat et affiche les noms, montants en DH et états réels, sans RIB."),
+            *figure("mcp.png", "Choix de l’outil et appel MCP via le chatbot."),
+            *subsection("Essais", "Les six outils ont été appelés directement et via le client Spring AI. Les cinq questions "
+                        "fonctionnelles portent sur la liste des bénéficiaires, les virements PENDING, les virements EXECUTED, "
+                        "le bénéficiaire sélectionné et ses virements. Les cinq questions passent dans Compose. Le script recoupe les identifiants, montants en DH et états avec les lectures HTTP et vérifie l’absence de RIB dans la réponse."),
+            *figure("20-mcp-tools.png", "Catalogue et résultats de consultation des deux serveurs."),
+            *figure("21-chatbot-conversation.png", "Consultation du détail d’un bénéficiaire fictif dans Angular."),
+            *subsection("Limitation", "Le choix de l’outil dépend du modèle local et de son interprétation. "
+                        "Lorsqu’aucun appel n’a abouti, le chatbot ne présente aucune donnée métier."),
+        ]),
+        *chapter("6. Services techniques", [
+            *subsection("Objectif et solution", "Eureka fournit la découverte. WebFlux et les URI lb:// assurent le routage. "
+                        "Le profil native sert config-repo et les quatre clients importent la configuration au démarrage. "
+                        "Axon Server conserve les événements et distribue les messages aux deux services métier."),
+            *subsection("Vérification", "Le registre Eureka affiche quatre clients UP. La Gateway renvoie HTTP 200 sur les lectures, "
+                        "avec une réponse CORS valide. L’endpoint Actuator du service bénéficiaires restitue un marqueur venant du dépôt de configuration."),
+            *figure("03-eureka-dashboard.png", "Enregistrement des applications clientes."),
+            *figure("04-axon-server-dashboard.png", "Applications métier reliées à Axon Server."),
+            *figure("05-config-server.png", "Configuration servie et effectivement chargée."),
+        ]),
+        *chapter("7. Interface Angular", [
+            *subsection("Objectif et solution", "Le portail responsive présente un tableau de bord, les formulaires et listes de bénéficiaires "
+                        "et virements, les transitions autorisées et l’assistant. Les services HttpClient appellent des chemins relatifs "
+                        "routés par la Gateway. Après 202, le portail attend la lecture de l’objet ou l’état attendu."),
+            *subsection("Vérification", "Le build Angular et les trois cas Vitest réussissent. Playwright saisit un bénéficiaire, consulte le "
+                        "détail, vérifie le seuil et le refus du solde, crée puis exécute un virement, et contrôle le retrait des actions en état final."),
+            *figure("22-angular-dashboard.png", "Compteurs calculés sur les données renvoyées par la Gateway."),
+            *figure("23-beneficiaries-interface.png", "Répertoire et détail d’un bénéficiaire de démonstration."),
+            *figure("24-transfers-interface.png", "Suivi et actions métier autorisées selon l’état."),
+        ]),
+        *chapter("8. Pipeline DevOps", [
+            *subsection("Objectif et solution", "Sept Dockerfiles construisent les applications. Compose relie huit services par DNS et "
+                        "définit des vérifications de santé et des volumes distincts pour Axon et H2. GitHub Actions exécute Maven et "
+                        "Angular puis construit les images. La publication GHCR et le déploiement SSH par SHA sont conditionnels."),
+            *subsection("Vérification et limitations", "La définition Compose est valide. Les sept images ont été construites localement "
+                        "et par GitHub Actions. Les huit conteneurs sont sains. Les essais HTTP et la conversation ont abouti dans Compose. Le pipeline publie les images si le paramètre est activé. "
+                        "L’environnement de déploiement distant n’a pas été fourni."),
+            *figure("28-maven-tests.png", "Tests Maven et état des modules."),
+            *figure("29-docker-containers.png", "Conteneurs observés par Docker Compose."),
+            *figure("30-github-actions.png", "Exécution réelle des étapes de validation et de construction."),
+        ]),
+        *chapter("9. Proposition de sécurité", [
+            *subsection("Objectif", "Protéger les identités, les données bancaires et les flux distribués."),
+            *subsection("Identité et accès", "Keycloak fournit OpenID Connect. Angular effectue Authorization Code avec PKCE S256. "
+                        "La Gateway et chaque Resource Server contrôlent signature, émetteur, audience et durée du JWT. Les rôles "
+                        "CLIENT et ADMIN encadrent les actions. La vérification du claim sub et du propriétaire s’applique aux "
+                        "bénéficiaires, virements et comptes sources. Le contrôle est effectué dans le service responsable de la donnée."),
+            *subsection("Communications et données", "Les flux utilisent HTTPS ou TLS interne, avec mTLS pour les workloads sensibles. "
+                        "Les outils MCP ont une portée bank:read, une audience spécifique et une identité déléguée. Les connexions d’administration "
+                        "restent privées. Les secrets sont gérés par un coffre. Les RIB sont masqués ou tokenisés, les sauvegardes chiffrées "
+                        "et les entrées contrôlées par format et requêtes paramétrées."),
+            *figure("securite.png", "Flux proposé entre navigateur, Keycloak, Gateway et services."),
+            *subsection("Périmètre et tests à mener", "Le POC limite MCP à la lecture, valide les champs métier et publie les ports Compose "
+                        "sur la boucle locale. Keycloak, RBAC, ACL par propriétaire, TLS et mTLS constituent la cible. "
+                        "Le plan de tests inclut des JWT invalides, des opérations de rôle interdites et l’isolation de deux clients."),
+        ]),
+        *chapter("Conclusion", [
+            p("Le POC démontre la création et le suivi de virements, l’écriture par événements, les lectures H2 et la consultation MCP "
+              "depuis un portail Angular. Les tests distinguent les décisions métier, la persistance dans Axon et la cohérence éventuelle "
+              "des projections. VALIDATION.md détaille les résultats et CHECKLIST.md les compare aux neuf questions."),
+            p("La validation opérationnelle concerne des données fictives. Les contrôles d’identité bancaire et le déploiement distant "
+              "relèvent des suites de l’expérimentation."),
+        ]),
+    ]
+
+
+if __name__ == "__main__":
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    pdf = Report(str(OUTPUT), pagesize=A4, rightMargin=47, leftMargin=47, topMargin=51, bottomMargin=58)
+    pdf.multiBuild(story(), onFirstPage=footer, onLaterPages=footer)
+    print(OUTPUT)

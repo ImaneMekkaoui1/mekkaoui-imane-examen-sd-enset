@@ -11,9 +11,6 @@ import java.util.Set;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.ai.tool.ToolCallback;
-import org.springframework.ai.tool.definition.ToolDefinition;
-import org.springframework.ai.tool.metadata.ToolMetadata;
 
 /** Formate les données d'une consultation sans déléguer les faits au modèle. */
 final class ConsultationResults {
@@ -28,30 +25,14 @@ final class ConsultationResults {
         this.mapper = mapper;
     }
 
-    ToolCallback capture(ToolCallback delegate) {
-        return new ToolCallback() {
-            @Override
-            public ToolDefinition getToolDefinition() {
-                return delegate.getToolDefinition();
-            }
-
-            @Override
-            public ToolMetadata getToolMetadata() {
-                return ToolMetadata.builder().returnDirect(true).build();
-            }
-
-            @Override
-            public String call(String input) {
-                accept(getToolDefinition().name(), delegate.call(input));
-                return "Consultation terminée.";
-            }
-        };
-    }
-
-    private void accept(String tool, String content) {
+    void accept(String tool, String content) {
         try {
-            for (JsonNode part : mapper.readTree(content)) {
-                if (!"text".equals(part.path("type").asText()) || !part.path("text").isTextual()) {
+            JsonNode parts = mapper.readTree(content);
+            if (!parts.isArray()) {
+                throw new IllegalArgumentException("Format du résultat MCP inattendu");
+            }
+            for (JsonNode part : parts) {
+                if (!part.path("text").isTextual()) {
                     throw new IllegalArgumentException("Type de réponse MCP inattendu");
                 }
                 JsonNode data = mapper.readTree(part.get("text").asText());

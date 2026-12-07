@@ -87,14 +87,24 @@ def mcp(url, calls):
     return {"endpoint": url, "initialize": init["result"], "tools/list": list(calls), "tools/call": results}
 
 
+def wait_for_services():
+    required = {"BENEFICIARY-SERVICE", "TRANSFER-SERVICE", "CHAT-BOT-SERVICE", "GATEWAY-SERVICE"}
+    for _ in range(45):
+        status, registry, _ = request("http://localhost:8761/eureka/apps")
+        apps = {app["name"] for app in registry.get("applications", {}).get("application", [])
+                if any(instance["status"] == "UP" for instance in app["instance"])}
+        if status == 200 and apps >= required:
+            if request(GATEWAY + BENEFICIARIES)[0] == 200 and request(GATEWAY + TRANSFERS)[0] == 200:
+                return apps
+        time.sleep(1)
+    raise AssertionError("Les services Eureka et les routes Gateway ne sont pas prêts.")
+
+
 def main():
     for service in ["beneficiary-service", "transfer-service", "chat-bot-service", "gateway-service"]:
         status, config, _ = request(f"http://localhost:8888/{service}/default")
         assert status == 200 and config["propertySources"], service
-    status, registry, _ = request("http://localhost:8761/eureka/apps")
-    apps = {app["name"] for app in registry["applications"]["application"]
-            if any(instance["status"] == "UP" for instance in app["instance"])}
-    assert status == 200 and apps >= {"BENEFICIARY-SERVICE", "TRANSFER-SERVICE", "CHAT-BOT-SERVICE", "GATEWAY-SERVICE"}
+    apps = wait_for_services()
     assert request("http://localhost:8024/actuator/health")[0] == 200
     api(BENEFICIARIES, 200, number="06-gateway-test", title="Liste des bénéficiaires via la Gateway")
     record("06-registry", "Configuration distante, Eureka et santé Axon", {"eureka": sorted(apps)})
