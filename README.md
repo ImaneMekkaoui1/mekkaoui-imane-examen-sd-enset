@@ -4,7 +4,7 @@
 
 ![Java 21, Spring Boot 3.5.13, Axon 4.12, MCP Streamable HTTP, Angular 21 et Docker Compose](docs/readme/technologies.svg)
 
-**Imane Mekkaoui** · Master SDIA · ENSET Mohammedia  
+**Imane Mekkaoui** · Master SDIA · ENSET Mohammedia<br>
 **Examen de Systèmes Distribués Agentiques** · Pr. Mohamed Youssfi
 
 [Démarrer le projet](#demarrage) · [Voir l’architecture](#architecture) · [Consulter les tests](#tests) · [Lire le rapport PDF](docs/report/Rapport_Examen_SD_Agentiques_Imane_Mekkaoui.pdf)
