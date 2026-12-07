@@ -48,11 +48,19 @@ Spring Boot fournit la gestion de ses versions. Le POM parent importe les BOM Sp
 
 ## 4. Architecture technique
 
-Angular appelle la Gateway. La Gateway résout les services via Eureka. Le chatbot se connecte directement aux deux endpoints MCP internes. Les agrégats et les projections consomment Axon Server. Chaque service métier possède son propre fichier H2.
+Angular passe par la Gateway WebFlux, qui résout les services via Eureka. Axon Server achemine les commandes et les requêtes Axon et conserve les événements. Les deux services métier alimentent chacun leur propre projection H2. Le chatbot accède aux lectures par les deux endpoints MCP internes.
 
 ![Architecture technique](docs/screenshots/01-technical-architecture.png)
 
-*Figure 1 — Topologie et flux HTTP, MCP et Axon.*
+*Figure 1. Composants, flux HTTP et MCP, et circulation des messages Axon.*
+
+| Diagramme | Lecture |
+| --- | --- |
+| [Architecture technique](docs/architecture/architecture.svg) | Répartition des services et des bases |
+| [Classes](docs/architecture/classes.svg) | Agrégats, contrôleurs, événements et projections |
+| [CQRS](docs/architecture/cqrs.svg) | Création par commande et lecture après projection |
+| [MCP](docs/architecture/mcp.svg) | Choix de l’outil, consultation et mise en forme |
+| [Sécurité proposée](docs/architecture/securite.svg) | Authentification OIDC et contrôle des accès |
 
 <a name="classes"></a>
 
@@ -60,7 +68,7 @@ Angular appelle la Gateway. La Gateway résout les services via Eureka. Le chatb
 
 ![Diagramme de classes global](docs/screenshots/02-global-class-diagram.png)
 
-*Figure 2 — Contrôleurs, agrégats, projections, handlers de requêtes et outils MCP.*
+*Figure 2. Contrôleurs, agrégats, projections, handlers de requêtes et outils MCP.*
 
 <a name="structure"></a>
 
@@ -92,11 +100,14 @@ Le `CommandGateway` transmet les commandes Axon. Chaque agrégat valide les règ
 
 ![Recherche d’événements dans Axon Server](docs/screenshots/18-axon-events.png)
 
-*Figure 3 — Événements métier persistés, avec identifiant et séquence d’agrégat.*
-
+*Figure 3. Événements métier persistés, avec identifiant et séquence d’agrégat.*
 
 <details>
-<summary>Autres preuves de cette étape</summary>
+<summary>Voir les connexions Axon et les projections H2</summary>
+
+![Connexions à Axon Server](docs/screenshots/04-axon-server-dashboard.png)
+
+*Applications métier connectées à Axon Server.*
 
 ![Requêtes SQL sur les deux bases et leurs jetons de suivi.](docs/screenshots/19-h2-projections.png)
 
@@ -112,11 +123,10 @@ Le `CommandGateway` transmet les commandes Axon. Chaque agrégat valide les règ
 
 ![Refus du RIB invalide](docs/screenshots/08-invalid-rib-rejected.png)
 
-*Figure 4 — Le test HTTP reçoit un statut 422 pour un RIB trop court.*
-
+*Figure 4. Le test HTTP reçoit un statut 422 pour un RIB trop court.*
 
 <details>
-<summary>Autres preuves de cette étape</summary>
+<summary>Voir la création et la liste des bénéficiaires</summary>
 
 ![Création PHYSICAL acceptée avec HTTP 202.](docs/screenshots/07-beneficiary-creation-success.png)
 
@@ -136,7 +146,7 @@ Le `CommandGateway` transmet les commandes Axon. Chaque agrégat valide les règ
 
 ![Création d’un virement](docs/screenshots/10-transfer-creation-success.png)
 
-*Figure 5 — Une commande valide reçoit le statut 202 et un identifiant de virement.*
+*Figure 5. Une commande valide reçoit le statut 202 et un identifiant de virement.*
 
 <a name="regles"></a>
 
@@ -154,11 +164,10 @@ Les trois états finaux sont terminaux. Une transition depuis un état terminal 
 
 ![Transition interdite](docs/screenshots/17-invalid-transition-rejected.png)
 
-*Figure 6 — Tentative d’annulation après exécution, rejetée avec HTTP 409.*
-
+*Figure 6. Tentative d’annulation après exécution, rejetée avec HTTP 409.*
 
 <details>
-<summary>Autres preuves de cette étape</summary>
+<summary>Examiner les refus et les états des virements</summary>
 
 ![Montant égal à 100 DH refusé.](docs/screenshots/11-invalid-amount-rejected.png)
 
@@ -201,7 +210,7 @@ Le client synchrone Spring AI contacte `/mcp` sur les deux services métier. Il 
 
 ![Échanges MCP](docs/screenshots/20-mcp-tools.png)
 
-*Figure 7 — Découverte et appels JSON-RPC des six outils sur les deux serveurs.*
+*Figure 7. Découverte et appels JSON-RPC des six outils sur les deux serveurs.*
 
 ![Conversation avec l’assistant](docs/screenshots/21-chatbot-conversation.png)
 
@@ -215,17 +224,7 @@ La Gateway, les deux services métier et le chatbot sont enregistrés comme clie
 
 ![Tableau de bord Eureka](docs/screenshots/03-eureka-dashboard.png)
 
-*Figure 8 — Services clients enregistrés dans Eureka.*
-
-
-<details>
-<summary>Autres preuves de cette étape</summary>
-
-![Tableau de bord Axon avec les applications métier connectées.](docs/screenshots/04-axon-server-dashboard.png)
-
-*Tableau de bord Axon avec les applications métier connectées.*
-
-</details>
+*Figure 8. Services clients enregistrés dans Eureka.*
 
 <a name="config"></a>
 
@@ -235,7 +234,7 @@ Le profil `native` sert le répertoire `config-repo`. Les quatre clients importe
 
 ![Configuration centralisée](docs/screenshots/05-config-server.png)
 
-*Figure 9 — Réponse de Config Server et propriété chargée par le service bénéficiaires.*
+*Figure 9. Réponse de Config Server et propriété chargée par le service bénéficiaires.*
 
 <a name="gateway"></a>
 
@@ -245,7 +244,7 @@ Les routes `lb://beneficiary-service`, `lb://transfer-service` et `lb://chat-bot
 
 ![Essai de routage](docs/screenshots/06-gateway-test.png)
 
-*Figure 10 — Une requête de lecture aboutit sur la projection métier via le port 8080.*
+*Figure 10. Une requête de lecture aboutit sur la projection métier via le port 8080.*
 
 <a name="angular"></a>
 
@@ -255,15 +254,14 @@ Le portail comporte un tableau de bord, deux écrans de gestion et la conversati
 
 ![Tableau de bord Angular](docs/screenshots/22-angular-dashboard.png)
 
-*Figure 11 — Compteurs calculés à partir des lectures réelles.*
+*Figure 11. Compteurs calculés à partir des lectures réelles.*
 
 ![Gestion des virements](docs/screenshots/24-transfers-interface.png)
 
-*Figure 12 — Actions disponibles pour les virements en attente et état final des virements traités.*
-
+*Figure 12. Actions disponibles pour les virements en attente et état final des virements traités.*
 
 <details>
-<summary>Autres preuves de cette étape</summary>
+<summary>Voir les formulaires et les écrans du portail</summary>
 
 ![Répertoire et détail d’un bénéficiaire fictif.](docs/screenshots/23-beneficiaries-interface.png)
 
@@ -302,7 +300,7 @@ Compose orchestre huit services. Les hôtes internes sont des noms DNS Compose. 
 
 ![Conteneurs du POC](docs/screenshots/29-docker-containers.png)
 
-*Figure 13 — État observé par Docker Compose.*
+*Figure 13. État observé par Docker Compose.*
 
 <a name="ci-cd"></a>
 
@@ -393,7 +391,7 @@ Activer `VERIFY_LLM=1` pour inclure la conversation dans Playwright et `CAPTURE_
 
 ![Tests Maven](docs/screenshots/28-maven-tests.png)
 
-*Figure 14 — Résultats du réacteur Maven et des tests Axon et MCP.*
+*Figure 14. Résultats du réacteur Maven et des tests Axon et MCP.*
 
 ![Historique Git](docs/screenshots/31-git-commits.png)
 
