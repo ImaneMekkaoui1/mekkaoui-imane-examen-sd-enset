@@ -1,0 +1,172 @@
+name: enset-agentique
+services:
+  axon-server:
+    image: axoniq/axonserver:2024.2.0-jdk-17
+    ports:
+      - "127.0.0.1:8024:8024"
+      - "127.0.0.1:8124:8124"
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+    healthcheck:
+      test: [CMD-SHELL, "curl -fsS http://localhost:8024/actuator/health >/dev/null"]
+      interval: 8s
+      timeout: 4s
+      start_period: 30s
+      retries: 12
+  config-service:
+    image: enset/config-service:local
+    build:
+      context: .
+      dockerfile: config-service/Dockerfile
+    ports:
+      - "127.0.0.1:8888:8888"
+    environment:
+      CONFIG_REPO_PATH: /config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://localhost:8888/actuator/health"]
+      interval: 8s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+  discovery-service:
+    image: enset/discovery-service:local
+    build:
+      context: .
+      dockerfile: discovery-service/Dockerfile
+    ports:
+      - "127.0.0.1:8761:8761"
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://localhost:8761/actuator/health"]
+      interval: 8s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+  beneficiary-service:
+    image: enset/beneficiary-service:local
+    build:
+      context: .
+      dockerfile: beneficiary-service/Dockerfile
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      AXON_SERVER: axon-server:8124
+      DATA_DIR: /app/data
+    volumes:
+      - beneficiary-data:/app/data
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      axon-server:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://localhost:8081/actuator/health"]
+      interval: 8s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+  transfer-service:
+    image: enset/transfer-service:local
+    build:
+      context: .
+      dockerfile: transfer-service/Dockerfile
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      AXON_SERVER: axon-server:8124
+      DATA_DIR: /app/data
+    volumes:
+      - transfer-data:/app/data
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      axon-server:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://localhost:8082/actuator/health"]
+      interval: 8s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+  gateway-service:
+    image: enset/gateway-service:local
+    build:
+      context: .
+      dockerfile: gateway-service/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      FRONTEND_ORIGIN: "${FRONTEND_ORIGIN:-http://localhost:4200}"
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      beneficiary-service:
+        condition: service_healthy
+      transfer-service:
+        condition: service_healthy
+      chat-bot-service:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://localhost:8080/actuator/health"]
+      interval: 8s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+  chat-bot-service:
+    image: enset/chat-bot-service:local
+    build:
+      context: .
+      dockerfile: chat-bot-service/Dockerfile
+    environment:
+      CONFIG_SERVER_URL: http://config-service:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      OLLAMA_URL: "${OLLAMA_DOCKER_URL:-http://host.docker.internal:11434}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-qwen2.5:3b}"
+      BENEFICIARY_MCP_URL: http://beneficiary-service:8081
+      TRANSFER_MCP_URL: http://transfer-service:8082
+    depends_on:
+      config-service:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+      beneficiary-service:
+        condition: service_healthy
+      transfer-service:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, "http://localhost:8083/actuator/health"]
+      interval: 8s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+  frontend:
+    image: enset/frontend:local
+    build: ./frontend
+    ports:
+      - "127.0.0.1:4200:80"
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  axon-data:
+  axon-events:
+  beneficiary-data:
+  transfer-data:
