@@ -1,0 +1,15 @@
+/*.pdf
+.env
+.env.*
+!.env.example
+**/target/
+**/node_modules/
+**/dist/
+**/.angular/
+**/test-results/
+**/playwright-report/
+.data/
+.DS_Store
+__pycache__/
+*.log
+.idea/
