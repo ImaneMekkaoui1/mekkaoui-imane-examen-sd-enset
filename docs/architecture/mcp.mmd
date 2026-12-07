@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant U as Angular via Gateway
+  participant C as Chat Bot Service
+  participant L as Ollama
+  participant S as Serveur MCP métier
+  participant Q as QueryGateway et projection
+  C->>S: initialize puis tools/list
+  U->>C: Question et bénéficiaire sélectionné
+  C->>L: Question et schémas des outils
+  L-->>C: Outil et arguments
+  C->>S: tools/call via Streamable HTTP
+  S->>Q: Requête Axon de lecture
+  Q-->>S: Résultat projeté
+  S-->>C: Résultat MCP
+  C->>C: Formate les données métier vérifiées
+  C-->>U: Réponse fondée sur le résultat MCP

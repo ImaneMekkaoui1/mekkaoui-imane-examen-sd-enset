@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant U as Client HTTP
+  participant W as CommandController
+  participant A as Agrégat Axon
+  participant E as Axon Server et Event Store
+  participant P as Projection
+  participant H as H2
+  participant Q as QueryController
+  U->>W: POST commande
+  W->>A: CommandGateway via Axon Server
+  A->>E: Charge le flux de l'agrégat
+  A->>A: Rejoue les événements et vérifie les règles
+  A->>E: Ajoute le nouvel événement
+  W-->>U: Accepté
+  E-->>P: Flux asynchrone
+  P->>H: Met à jour la vue et le jeton
+  U->>Q: GET
+  Q->>H: QueryGateway puis QueryHandler
+  H-->>U: Vue de lecture

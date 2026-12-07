@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant B as Navigateur Angular
+  participant K as Keycloak
+  participant G as Gateway
+  participant S as Service métier
+  participant H as Chat Bot Service
+  participant M as Serveur MCP
+  B->>K: OIDC Authorization Code et challenge PKCE
+  K-->>B: Code après authentification
+  B->>K: Code et vérificateur PKCE
+  K-->>B: JWT avec rôle et identité
+  B->>G: HTTPS et Bearer JWT
+  G->>S: TLS et transfert du JWT
+  S->>S: Vérifie JWT, rôle et propriétaire
+  S-->>B: Données autorisées via Gateway
+  G->>H: Conversation avec JWT validé
+  H->>K: Échange du jeton pour une portée bank:read
+  H->>M: Appel MCP avec jeton délégué et mTLS
+  M->>M: Vérifie la portée de lecture et le propriétaire
