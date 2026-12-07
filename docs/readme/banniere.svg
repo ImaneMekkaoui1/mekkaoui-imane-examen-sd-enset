@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="264" viewBox="0 0 1280 264" role="img" aria-labelledby="title desc">
+  <title id="title">Gestion distribuée des bénéficiaires et des virements</title>
+  <desc id="desc">Examen de Systèmes Distribués Agentiques, Master SDIA, ENSET Mohammedia.</desc>
+  <rect width="1280" height="264" rx="16" fill="#101f36"/>
+  <path d="M1025 0h255v264H748z" fill="#152b45"/>
+  <path d="M1136 0h144v264H867z" fill="#1a324d"/>
+  <path d="M80 78h66" stroke="#54d3c3" stroke-width="4"/>
+  <g font-family="system-ui, -apple-system, sans-serif">
+    <text x="80" y="55" fill="#8fe0d7" font-size="18" font-weight="650" letter-spacing="2">ENSET MOHAMMEDIA · MASTER SDIA</text>
+    <text x="80" y="134" fill="#f3f7fb" font-size="44" font-weight="720">Gestion distribuée des bénéficiaires</text>
+    <text x="80" y="187" fill="#f3f7fb" font-size="44" font-weight="720">et des virements</text>
+    <text x="80" y="227" fill="#ccd9e9" font-size="20">Systèmes Distribués Agentiques</text>
+  </g>
+</svg>

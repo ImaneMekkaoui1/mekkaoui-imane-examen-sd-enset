@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="711" height="26" viewBox="0 0 711 26" role="img" aria-label="Java 21, Spring Boot 3.5.13, Axon 4.12, MCP Streamable HTTP, Angular 21 et Docker Compose"><g fill="#fff" font-family="system-ui, sans-serif" font-size="12" font-weight="600" text-anchor="middle">
+<g transform="translate(0 0)"><rect width="71" height="26" rx="5" fill="#17645e"/><path d="M5 0h36v26H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z" fill="#223750"/><text x="20.5" y="17">Java</text><text x="56.0" y="17">21</text></g>
+<g transform="translate(79 0)"><rect width="148" height="26" rx="5" fill="#17645e"/><path d="M5 0h85v26H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z" fill="#223750"/><text x="45.0" y="17">Spring Boot</text><text x="119.0" y="17">3.5.13</text></g>
+<g transform="translate(235 0)"><rect width="85" height="26" rx="5" fill="#17645e"/><path d="M5 0h36v26H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z" fill="#223750"/><text x="20.5" y="17">Axon</text><text x="63.0" y="17">4.12</text></g>
+<g transform="translate(328 0)"><rect width="155" height="26" rx="5" fill="#17645e"/><path d="M5 0h29v26H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z" fill="#223750"/><text x="17.0" y="17">MCP</text><text x="94.5" y="17">Streamable HTTP</text></g>
+<g transform="translate(491 0)"><rect width="92" height="26" rx="5" fill="#17645e"/><path d="M5 0h57v26H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z" fill="#223750"/><text x="31.0" y="17">Angular</text><text x="77.0" y="17">21</text></g>
+<g transform="translate(591 0)"><rect width="120" height="26" rx="5" fill="#17645e"/><path d="M5 0h50v26H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z" fill="#223750"/><text x="27.5" y="17">Docker</text><text x="87.5" y="17">Compose</text></g>
+</g></svg>

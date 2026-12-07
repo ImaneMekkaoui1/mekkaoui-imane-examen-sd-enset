@@ -1,4 +1,11 @@
-# Gestion distribuée des bénéficiaires et des virements
+<h1>Gestion distribuée des bénéficiaires et des virements</h1>
+
+<img src="docs/readme/banniere.svg" alt="Systèmes Distribués Agentiques, ENSET Mohammedia, Master SDIA" width="1280">
+
+![Java 21, Spring Boot 3.5.13, Axon 4.12, MCP Streamable HTTP, Angular 21 et Docker Compose](docs/readme/technologies.svg)
+
+**Imane Mekkaoui** · Master SDIA · ENSET Mohammedia  
+**Examen de Systèmes Distribués Agentiques** · Pr. Mohamed Youssfi
 
 ## 1. Présentation du projet
 
