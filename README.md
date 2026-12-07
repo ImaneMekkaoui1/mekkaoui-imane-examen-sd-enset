@@ -7,6 +7,20 @@
 **Imane Mekkaoui** · Master SDIA · ENSET Mohammedia  
 **Examen de Systèmes Distribués Agentiques** · Pr. Mohamed Youssfi
 
+[Démarrer le projet](#demarrage) · [Voir l’architecture](#architecture) · [Consulter les tests](#tests) · [Lire le rapport PDF](docs/report/Rapport_Examen_SD_Agentiques_Imane_Mekkaoui.pdf)
+
+## Table des matières
+
+| Sujet | Sections |
+| --- | --- |
+| Projet | [Présentation](#presentation) · [Technologies](#technologies) · [Structure du dépôt](#structure) |
+| Conception | [Architecture](#architecture) · [Diagramme de classes](#classes) · [CQRS et Event Sourcing](#cqrs) |
+| Fonctionnalités | [Bénéficiaires](#beneficiaires) · [Virements](#virements) · [Règles métier](#regles) · [Assistant MCP](#mcp) · [Interface Angular](#angular) |
+| Infrastructure | [Discovery](#discovery) · [Config](#config) · [Gateway](#gateway) · [Docker Compose](#docker) · [CI/CD](#ci-cd) · [Sécurité](#securite) |
+| Utilisation et évaluation | [Démarrage](#demarrage) · [API REST](#api) · [Tests](#tests) · [Conformité](#conformite) · [Limitations](#limites) |
+
+<a name="presentation"></a>
+
 ## 1. Présentation du projet
 
 Portail web bancaire de démonstration développé pour l’examen de Systèmes Distribués Agentiques du Pr. Mohamed Youssfi, Master SDIA, ENSET Mohammedia. Le portail permet d’enregistrer des bénéficiaires fictifs, de suivre des virements et de consulter les données via un assistant conversationnel.
@@ -14,6 +28,8 @@ Portail web bancaire de démonstration développé pour l’examen de Systèmes 
 ## 2. Contexte et objectifs
 
 Le POC démontre la séparation des écritures et des lectures par CQRS, la conservation de l’historique métier par Event Sourcing, l’intégration d’un assistant en lecture seule via MCP et le démarrage d’une architecture distribuée.
+
+<a name="technologies"></a>
 
 ## 3. Technologies utilisées
 
@@ -28,6 +44,8 @@ Le POC démontre la séparation des écritures et des lectures par CQRS, la cons
 
 Spring Boot fournit la gestion de ses versions. Le POM parent importe les BOM Spring Cloud, Spring AI et Axon.
 
+<a name="architecture"></a>
+
 ## 4. Architecture technique
 
 Angular appelle la Gateway. La Gateway résout les services via Eureka. Le chatbot se connecte directement aux deux endpoints MCP internes. Les agrégats et les projections consomment Axon Server. Chaque service métier possède son propre fichier H2.
@@ -36,11 +54,15 @@ Angular appelle la Gateway. La Gateway résout les services via Eureka. Le chatb
 
 *Figure 1 — Topologie et flux HTTP, MCP et Axon.*
 
+<a name="classes"></a>
+
 ## 5. Diagramme de classes global
 
 ![Diagramme de classes global](docs/screenshots/02-global-class-diagram.png)
 
 *Figure 2 — Contrôleurs, agrégats, projections, handlers de requêtes et outils MCP.*
+
+<a name="structure"></a>
 
 ## 6. Structure du repository
 
@@ -59,6 +81,8 @@ scripts/               Démarrage, vérifications et captures reproductibles
 docs/                  Diagrammes, captures et rapport
 .github/workflows/     Vérification, images et déploiement conditionnel
 ```
+
+<a name="cqrs"></a>
 
 ## 7. Implémentation CQRS et Event Sourcing
 
@@ -79,6 +103,8 @@ Le `CommandGateway` transmet les commandes Axon. Chaque agrégat valide les règ
 *Requêtes SQL sur les deux bases et leurs jetons de suivi.*
 
 </details>
+
+<a name="beneficiaires"></a>
 
 ## 8. Microservice de gestion des bénéficiaires
 
@@ -102,6 +128,8 @@ Le `CommandGateway` transmet les commandes Axon. Chaque agrégat valide les règ
 
 </details>
 
+<a name="virements"></a>
+
 ## 9. Microservice de gestion des virements
 
 `TransferAggregate` vérifie l’existence du bénéficiaire par requête Axon interservices. La première publication crée un virement `PENDING`. Chaque commande d’état produit un événement distinct. Les lectures peuvent filtrer par bénéficiaire ou état.
@@ -109,6 +137,8 @@ Le `CommandGateway` transmet les commandes Axon. Chaque agrégat valide les règ
 ![Création d’un virement](docs/screenshots/10-transfer-creation-success.png)
 
 *Figure 5 — Une commande valide reçoit le statut 202 et un identifiant de virement.*
+
+<a name="regles"></a>
 
 ## 10. Règles métier et transitions d’état
 
@@ -156,6 +186,8 @@ Les trois états finaux sont terminaux. Une transition depuis un état terminal 
 
 </details>
 
+<a name="mcp"></a>
+
 ## 11. Assistant conversationnel et protocole MCP
 
 Le client synchrone Spring AI contacte `/mcp` sur les deux services métier. Il négocie une session, découvre les outils et transmet leurs descriptions à `ChatClient`. Les appels d’outils empruntent MCP Streamable HTTP. Ollama choisit le nom de l’outil et ses arguments. Le chatbot valide et met en forme les résultats structurés avec les montants en dirhams, les états réels et aucun RIB. L’interface affiche l’historique de la session Angular et les noms des outils consultés.
@@ -175,6 +207,8 @@ Le client synchrone Spring AI contacte `/mcp` sur les deux services métier. Il 
 
 *Consultation d’un bénéficiaire fictif sélectionné, avec indication de l’outil MCP utilisé.*
 
+<a name="discovery"></a>
+
 ## 12. Discovery Service
 
 La Gateway, les deux services métier et le chatbot sont enregistrés comme clients Eureka.
@@ -193,6 +227,8 @@ La Gateway, les deux services métier et le chatbot sont enregistrés comme clie
 
 </details>
 
+<a name="config"></a>
+
 ## 13. Config Service
 
 Le profil `native` sert le répertoire `config-repo`. Les quatre clients importent la configuration au démarrage et échouent si Config Server est indisponible. Le marqueur `configuration=config-repo` est observable sur `/actuator/info`.
@@ -201,6 +237,8 @@ Le profil `native` sert le répertoire `config-repo`. Les quatre clients importe
 
 *Figure 9 — Réponse de Config Server et propriété chargée par le service bénéficiaires.*
 
+<a name="gateway"></a>
+
 ## 14. API Gateway
 
 Les routes `lb://beneficiary-service`, `lb://transfer-service` et `lb://chat-bot-service` utilisent Spring Cloud LoadBalancer et Eureka. La Gateway est réactive, avec un réglage CORS pour l’origine Angular. Le navigateur appelle la Gateway via le proxy du serveur Angular ou via Nginx.
@@ -208,6 +246,8 @@ Les routes `lb://beneficiary-service`, `lb://transfer-service` et `lb://chat-bot
 ![Essai de routage](docs/screenshots/06-gateway-test.png)
 
 *Figure 10 — Une requête de lecture aboutit sur la projection métier via le port 8080.*
+
+<a name="angular"></a>
 
 ## 15. Interface Angular
 
@@ -243,6 +283,8 @@ Le portail comporte un tableau de bord, deux écrans de gestion et la conversati
 
 </details>
 
+<a name="docker"></a>
+
 ## 16. Docker et Docker Compose
 
 Compose orchestre huit services. Les hôtes internes sont des noms DNS Compose. Axon conserve l’Event Store et ses métadonnées dans des volumes nommés. Chaque base H2 possède son propre volume. Les routes publiques de démonstration et les interfaces techniques sont liées à la boucle locale.
@@ -262,6 +304,8 @@ Compose orchestre huit services. Les hôtes internes sont des noms DNS Compose. 
 
 *Figure 13 — État observé par Docker Compose.*
 
+<a name="ci-cd"></a>
+
 ## 17. Pipeline CI/CD
 
 GitHub Actions compile le réacteur Maven, exécute les tests backend, installe les dépendances verrouillées, teste et compile Angular puis construit les sept images. Activer `PUBLISH_IMAGES=true` pour les pousser vers GHCR par SHA.
@@ -272,9 +316,13 @@ Pour un déploiement, préparer un hôte Docker Compose avec le dépôt dans `/s
 
 *Compte rendu de l’exécution GitHub Actions. La vérification et les sept builds ont abouti. Le déploiement conditionnel a été ignoré.*
 
+<a name="securite"></a>
+
 ## 18. Proposition de sécurité
 
 L’architecture cible prévoit Keycloak et OpenID Connect avec Authorization Code et PKCE. Chaque microservice valide le JWT et vérifie le rôle et la propriété de la ressource. Les communications internes utilisent TLS, éventuellement mTLS. Les accès MCP utilisent une identité déléguée et une portée de lecture. Le POC publie des outils de consultation et les accès Compose locaux. Keycloak, le RBAC et TLS sont décrits dans la [proposition de sécurité](docs/architecture/securite.md).
+
+<a name="demarrage"></a>
 
 ## 19. Installation et démarrage
 
@@ -304,6 +352,8 @@ scripts/run-local.sh
 
 `OLLAMA_MODEL` sélectionne un modèle compatible avec les outils. `OLLAMA_URL` s’exporte pour le lancement Java. `OLLAMA_DOCKER_URL` se lit depuis `.env` avec le mode Compose. Docker Desktop utilise `http://host.docker.internal:11434`. Sur Linux, renseigner une adresse de l’hôte Ollama joignable depuis les conteneurs. Le projet ne demande aucune clé d’API. En Java local, `CONFIG_SERVER_URL`, `EUREKA_URL`, `AXON_SERVER`, `DATA_DIR`, `BENEFICIARY_MCP_URL` et `TRANSFER_MCP_URL` permettent de modifier les adresses et chemins. `FRONTEND_ORIGIN` configure CORS.
 
+<a name="api"></a>
+
 ## 20. Documentation des API REST
 
 Toutes les URLs ci-dessous sont relatives à la Gateway `http://localhost:8080`.
@@ -324,6 +374,8 @@ curl -i http://localhost:8080/api/beneficiaries \
   -H 'Content-Type: application/json' \
   -d '{"firstName":"Nora","lastName":"Exemple fictif","rib":"000000000000000000000011","personType":"PHYSICAL"}'
 ```
+
+<a name="tests"></a>
 
 ## 21. Résultats des tests
 
@@ -347,9 +399,13 @@ Activer `VERIFY_LLM=1` pour inclure la conversation dans Playwright et `CAPTURE_
 
 *Historique Git capturé pendant la validation.*
 
+<a name="conformite"></a>
+
 ## 22. Tableau de conformité avec les neuf questions de l’examen
 
 Le [tableau de conformité détaillé](CHECKLIST.md) identifie l’implémentation, les fichiers, les preuves et le statut de chacune des neuf questions. Le [rapport académique](docs/report/Rapport_Examen_SD_Agentiques_Imane_Mekkaoui.pdf) suit le même ordre.
+
+<a name="limites"></a>
 
 ## 23. Limitations éventuelles
 
