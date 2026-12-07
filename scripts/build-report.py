@@ -10,7 +10,7 @@ from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import (
-    Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+    HRFlowable, Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 from reportlab.platypus.tableofcontents import TableOfContents
 
@@ -28,8 +28,7 @@ MARGIN = 50
 CONTENT_WIDTH = A4[0] - 2 * MARGIN - 12
 
 STYLE = getSampleStyleSheet()
-STYLE.add(ParagraphStyle("Cover", fontName="Helvetica-Bold", fontSize=30, leading=35, textColor=INK))
-STYLE.add(ParagraphStyle("CoverInfo", fontSize=13, leading=21, textColor=MUTED))
+STYLE.add(ParagraphStyle("Contents", fontName="Helvetica-Bold", fontSize=27, leading=34, textColor=INK))
 STYLE.add(ParagraphStyle("Section", fontName="Helvetica-Bold", fontSize=22, leading=27,
                          textColor=INK, spaceAfter=17, keepWithNext=True))
 STYLE.add(ParagraphStyle("Subsection", fontName="Helvetica-Bold", fontSize=10.5, leading=14,
@@ -54,21 +53,78 @@ class Report(SimpleDocTemplate):
             self.notify("TOCEntry", (0, title, self.page, anchor))
 
 
-def footer(canvas, doc):
+def cover(canvas, doc):
     width, height = A4
     canvas.setTitle("Gestion distribuée des bénéficiaires et des virements")
     canvas.setAuthor("Imane Mekkaoui")
-    canvas.setSubject("Examen Systèmes Distribués Agentiques — ENSET Mohammedia")
-    if doc.page == 1:
+    canvas.setSubject("Examen Systèmes Distribués Agentiques - ENSET Mohammedia")
+
+    canvas.setFillColor(INK)
+    canvas.rect(0, 340, width, height - 340, fill=1, stroke=0)
+    canvas.setFillColor(colors.HexColor("#18334e"))
+    panel = canvas.beginPath()
+    panel.moveTo(width - 100, height)
+    panel.lineTo(width, height)
+    panel.lineTo(width, 340)
+    panel.lineTo(width - 300, 340)
+    panel.close()
+    canvas.drawPath(panel, fill=1, stroke=0)
+
+    canvas.setFillColor(TURQUOISE)
+    canvas.setFont("Helvetica-Bold", 11)
+    canvas.drawString(MARGIN, height - 71, "ENSET MOHAMMEDIA")
+    canvas.setFillColor(colors.HexColor("#d8e5ef"))
+    canvas.setFont("Helvetica", 11)
+    canvas.drawString(MARGIN, height - 92, "Master Sciences des données et intelligence artificielle")
+    canvas.setStrokeColor(TURQUOISE)
+    canvas.setLineWidth(2)
+    canvas.line(MARGIN, height - 126, MARGIN + 54, height - 126)
+
+    canvas.setFillColor(colors.white)
+    canvas.setFont("Helvetica-Bold", 37)
+    for i, line in enumerate(("Gestion distribuée", "des bénéficiaires", "et des virements")):
+        canvas.drawString(MARGIN, height - 196 - i * 46, line)
+    canvas.setFillColor(colors.HexColor("#d8e5ef"))
+    canvas.setFont("Helvetica", 13)
+    canvas.drawString(MARGIN, 415, "Rapport d’examen")
+    canvas.setFont("Helvetica-Bold", 13)
+    canvas.drawString(MARGIN, 391, "Systèmes Distribués Agentiques")
+
+    for x, label, value in (
+        (MARGIN, "ÉTUDIANTE", "Imane Mekkaoui"),
+        (width / 2, "ENSEIGNANT", "Pr. Mohamed Youssfi"),
+    ):
         canvas.setFillColor(ACCENT)
-        canvas.rect(0, height - 14, width, 14, fill=1, stroke=0)
-        return
-    canvas.setStrokeColor(colors.HexColor("#d5e1e9"))
-    canvas.line(47, 44, width - 47, 44)
+        canvas.setFont("Helvetica-Bold", 9)
+        canvas.drawString(x, 279, label)
+        canvas.setFillColor(INK)
+        canvas.setFont("Times-Roman", 17)
+        canvas.drawString(x, 252, value)
+
+    canvas.setStrokeColor(LINE)
+    canvas.setLineWidth(0.6)
+    canvas.line(MARGIN, 208, width - MARGIN, 208)
     canvas.setFillColor(MUTED)
-    canvas.setFont("Helvetica", 9)
-    canvas.drawString(47, 29, "Imane Mekkaoui  ·  ENSET Mohammedia")
-    canvas.drawRightString(width - 47, 29, str(doc.page))
+    canvas.setFont("Helvetica", 10)
+    canvas.drawString(MARGIN, 178, "7 décembre 2026")
+    label = "Consulter le dépôt du projet"
+    canvas.setFillColor(ACCENT)
+    canvas.drawString(MARGIN, 66, label)
+    canvas.linkURL(REPOSITORY, (MARGIN, 62, MARGIN + canvas.stringWidth(label, "Helvetica", 10), 78))
+
+
+def footer(canvas, doc):
+    width, height = A4
+    canvas.setStrokeColor(LINE)
+    canvas.setLineWidth(0.5)
+    canvas.line(MARGIN, height - 52, width - MARGIN, height - 52)
+    canvas.line(MARGIN, 48, width - MARGIN, 48)
+    canvas.setFillColor(MUTED)
+    canvas.setFont("Helvetica", 8.5)
+    canvas.drawString(MARGIN, height - 42, "SYSTÈMES DISTRIBUÉS AGENTIQUES")
+    canvas.drawRightString(width - MARGIN, height - 42, "ENSET MOHAMMEDIA")
+    canvas.drawString(MARGIN, 32, "Imane Mekkaoui  ·  Master SDIA")
+    canvas.drawRightString(width - MARGIN, 32, f"{doc.page:02d}")
 
 
 def p(text, style="Body"):
@@ -119,28 +175,19 @@ def grid(headers, rows, widths):
 
 def story():
     toc = TableOfContents()
-    toc.levelStyles = [ParagraphStyle("TOC", fontSize=11, leading=23, textColor=INK)]
+    toc.levelStyles = [ParagraphStyle("TOC", fontName="Helvetica", fontSize=10.5, leading=21, textColor=INK)]
+    toc.dotsMinLevel = 0
     return [
-        Spacer(1, 67),
-        p("ENSET Mohammedia  /  Master SDIA", "CoverInfo"),
-        Spacer(1, 19),
-        p("Gestion distribuée des bénéficiaires et des virements", "Cover"),
-        Spacer(1, 15),
-        p("Rapport d’examen — Systèmes Distribués Agentiques", "CoverInfo"),
-        Spacer(1, 56),
-        p("Étudiante   Imane Mekkaoui", "CoverInfo"),
-        p("Enseignant   Pr. Mohamed Youssfi", "CoverInfo"),
-        p("Épreuve   7 décembre 2026", "CoverInfo"),
-        Spacer(1, 38),
-        Paragraph(f'<link href="{REPOSITORY}" color="#1e645b">{REPOSITORY}</link>', STYLE["Body"]),
-        PageBreak(), p("Table des matières", "Cover"), Spacer(1, 16), toc,
-        *chapter("Introduction", [
+        Spacer(1, 1), PageBreak(),
+        p("Table des matières", "Contents"), Spacer(1, 10), toc,
+        Spacer(1, 22),
+        HRFlowable(width="100%", thickness=0.6, color=LINE, spaceAfter=15),
+        p("Introduction", "Section"),
             p("Le projet étudie la gestion des bénéficiaires et des virements à travers une preuve de concept bancaire. "
               "Les commandes suivent les règles métier et alimentent un journal d’événements. Les consultations utilisent des "
               "projections spécialisées. L’assistant interroge ces projections par MCP depuis le portail web."),
             p("Le rapport reprend les neuf questions de l’énoncé. Les résultats proviennent d’essais locaux, de tests automatisés "
               "et du pipeline GitHub Actions. Toutes les données de démonstration sont fictives."),
-        ]),
         *chapter("1. Préparation et consignes à respecter", [
             *subsection("Objectif", "Préparer le dépôt privé au format imposé, conserver l’historique du travail et remettre le code et le rapport."),
             *subsection("Solution", "Le dépôt existant a été renommé mekkaoui-imane-examen-sd-enset et sa visibilité privée a été contrôlée. "
@@ -262,6 +309,6 @@ def story():
 
 if __name__ == "__main__":
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    pdf = Report(str(OUTPUT), pagesize=A4, rightMargin=MARGIN, leftMargin=MARGIN, topMargin=51, bottomMargin=58)
-    pdf.multiBuild(story(), onFirstPage=footer, onLaterPages=footer)
+    pdf = Report(str(OUTPUT), pagesize=A4, rightMargin=MARGIN, leftMargin=MARGIN, topMargin=69, bottomMargin=63)
+    pdf.multiBuild(story(), onFirstPage=cover, onLaterPages=footer)
     print(OUTPUT)
