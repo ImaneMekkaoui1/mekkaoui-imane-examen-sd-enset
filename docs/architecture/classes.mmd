@@ -1,0 +1,44 @@
+classDiagram
+  BeneficiaryCommandController --> CreateBeneficiaryCommand
+  BeneficiaryAggregate ..> CreateBeneficiaryCommand : traite
+  BeneficiaryAggregate ..> BeneficiaryCreatedEvent : publie
+  BeneficiaryProjection ..> BeneficiaryCreatedEvent : reçoit
+  BeneficiaryProjection --> BeneficiaryRepository
+  BeneficiaryRepository --> BeneficiaryEntity
+  BeneficiaryQueryController --> BeneficiaryReadService
+  BeneficiaryMcpTools --> BeneficiaryReadService
+  BeneficiaryReadService ..> BeneficiaryQueryHandler : QueryGateway
+  BeneficiaryQueryHandler --> BeneficiaryRepository
+  TransferCommandController --> CreateTransferCommand
+  TransferAggregate ..> CreateTransferCommand : traite
+  TransferAggregate ..> TransferCreatedEvent : publie
+  TransferAggregate ..> TransferExecutedEvent : publie
+  TransferAggregate ..> TransferRejectedEvent : publie
+  TransferAggregate ..> TransferCanceledEvent : publie
+  TransferProjection ..> TransferCreatedEvent : reçoit
+  TransferProjection --> TransferRepository
+  TransferRepository --> TransferEntity
+  TransferQueryController --> TransferReadService
+  TransferMcpTools --> TransferReadService
+  TransferReadService ..> TransferQueryHandler : QueryGateway
+  TransferQueryHandler --> TransferRepository
+  ChatController --> ChatClient
+  ChatClient ..> BeneficiaryMcpTools : MCP
+  ChatClient ..> TransferMcpTools : MCP
+  class BeneficiaryEntity {
+    UUID id
+    String firstName
+    String lastName
+    String rib
+    PersonType personType
+  }
+  class TransferEntity {
+    UUID id
+    UUID beneficiaryId
+    String sourceAccountRib
+    BigDecimal amount
+    LocalDate date
+    TransferType transferType
+    TransferStatus status
+    String description
+  }

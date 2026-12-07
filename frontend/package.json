@@ -1,0 +1,31 @@
+{
+  "name": "portail-bancaire-enset",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "ng test --watch=false",
+    "build": "ng build",
+    "start": "ng serve",
+    "e2e": "playwright test"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@angular/common": "^21.2.27",
+    "@angular/compiler": "^21.2.27",
+    "@angular/core": "^21.2.27",
+    "@angular/forms": "^21.2.27",
+    "@angular/platform-browser": "^21.2.27",
+    "@angular/router": "^21.2.27",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "private": true,
+  "devDependencies": {
+    "@angular/build": "^21.2.32",
+    "@angular/cli": "^21.2.32",
+    "@angular/compiler-cli": "^21.2.27",
+    "@playwright/test": "^1.65.2",
+    "jsdom": "^31.0.1",
+    "typescript": "~5.9",
+    "vitest": "^4.1.12"
+  }
+}

@@ -1,0 +1,16 @@
+# Déplacer vers la racine avec les autres descripteurs Compose.
+services:
+  beneficiary-service:
+    image: ${IMAGE_PREFIX:?registre GHCR}/beneficiary-service:${IMAGE_TAG:?commit requis}
+  transfer-service:
+    image: ${IMAGE_PREFIX:?registre GHCR}/transfer-service:${IMAGE_TAG:?commit requis}
+  chat-bot-service:
+    image: ${IMAGE_PREFIX:?registre GHCR}/chat-bot-service:${IMAGE_TAG:?commit requis}
+  config-service:
+    image: ${IMAGE_PREFIX:?registre GHCR}/config-service:${IMAGE_TAG:?commit requis}
+  discovery-service:
+    image: ${IMAGE_PREFIX:?registre GHCR}/discovery-service:${IMAGE_TAG:?commit requis}
+  gateway-service:
+    image: ${IMAGE_PREFIX:?registre GHCR}/gateway-service:${IMAGE_TAG:?commit requis}
+  frontend:
+    image: ${IMAGE_PREFIX:?registre GHCR}/frontend:${IMAGE_TAG:?commit requis}

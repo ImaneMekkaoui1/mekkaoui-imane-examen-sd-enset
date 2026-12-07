@@ -1,0 +1,25 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "${FRONTEND_ORIGIN:http://localhost:4200}"
+                allowedMethods: [GET, POST, OPTIONS]
+                allowedHeaders: [Content-Type, Authorization]
+          routes:
+            - id: beneficiaries
+              uri: lb://beneficiary-service
+              predicates:
+                - Path=/api/beneficiaries,/api/beneficiaries/**
+            - id: transfers
+              uri: lb://transfer-service
+              predicates:
+                - Path=/api/transfers,/api/transfers/**
+            - id: chat
+              uri: lb://chat-bot-service
+              predicates:
+                - Path=/api/chat

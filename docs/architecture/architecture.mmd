@@ -1,0 +1,16 @@
+flowchart LR
+  Angular -->|HTTP API| Gateway["Gateway WebFlux"]
+  Gateway -->|lb HTTP| B["Beneficiary Service"]
+  Gateway -->|lb HTTP| T["Transfer Service"]
+  Gateway -->|lb HTTP| C["Chat Bot Service"]
+  C -->|MCP lecture| B
+  C -->|MCP lecture| T
+  C -->|HTTP| Ollama
+  B --> HB[("H2 bénéficiaires")]
+  T --> HT[("H2 virements")]
+  B <-->|Commandes, requêtes et événements| A["Axon Server"]
+  T <-->|Commandes, requêtes et événements| A
+  A --> E[("Event Store")]
+  Gateway & B & T & C --> D["Eureka"]
+  Gateway & B & T & C --> F["Config Server natif"]
+  F --> R["config-repo"]

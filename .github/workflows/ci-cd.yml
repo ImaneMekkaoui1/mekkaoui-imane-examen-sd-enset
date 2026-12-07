@@ -1,0 +1,99 @@
+name: Intégration et livraison
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Déployer ce commit vers l’environnement configuré"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Compiler et tester les modules Maven
+        run: mvn -B verify
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Installer, tester et compiler Angular
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  images:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [beneficiary-service, transfer-service, chat-bot-service, config-service, discovery-service, gateway-service, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - id: image
+        run: echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - if: github.event_name != 'pull_request' && vars.PUBLISH_IMAGES == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service == 'frontend' && 'frontend' || '.' }}
+          file: ${{ matrix.service }}/Dockerfile
+          tags: ${{ steps.image.outputs.prefix }}/${{ matrix.service }}:${{ github.sha }}
+          push: ${{ github.event_name != 'pull_request' && vars.PUBLISH_IMAGES == 'true' }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy:
+    needs: images
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && vars.DEPLOY_ENABLED == 'true' && vars.PUBLISH_IMAGES == 'true'
+    runs-on: ubuntu-latest
+    environment: demonstration
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    steps:
+      - name: Déployer la révision vérifiée
+        run: |
+          set -euo pipefail
+          mkdir -m 700 -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/enset
+          chmod 600 ~/.ssh/enset
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes -i ~/.ssh/enset "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$GITHUB_SHA" "${GITHUB_REPOSITORY,,}" <<'REMOTE'
+          set -euo pipefail
+          commit="$1"
+          repository="$2"
+          cd /srv/enset
+          git fetch origin main
+          git merge --ff-only "$commit"
+          test "$(git rev-parse HEAD)" = "$commit"
+          export IMAGE_PREFIX="ghcr.io/$repository" IMAGE_TAG="$commit"
+          docker compose -f docker-compose.yml -f docker-compose.deploy.yml pull
+          docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --no-build --wait
+          REMOTE
