@@ -1,0 +1,22 @@
+spring:
+  ai:
+    ollama:
+      base-url: "${OLLAMA_URL:http://localhost:11434}"
+      init:
+        pull-model-strategy: never
+      chat:
+        options:
+          model: "${OLLAMA_MODEL:qwen2.5:3b}"
+          temperature: 0
+    mcp:
+      client:
+        request-timeout: 10s
+        type: SYNC
+        streamable-http:
+          connections:
+            beneficiaries:
+              url: "${BENEFICIARY_MCP_URL:http://localhost:8081}"
+              endpoint: /mcp
+            transfers:
+              url: "${TRANSFER_MCP_URL:http://localhost:8082}"
+              endpoint: /mcp
