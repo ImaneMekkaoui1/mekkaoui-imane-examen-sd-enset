@@ -6,7 +6,7 @@ from xml.sax.saxutils import escape
 
 from PIL import Image as Raster
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import (
@@ -18,19 +18,30 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/report/Rapport_Examen_SD_Agentiques_Imane_Mekkaoui.pdf"
 SHOTS = ROOT / "docs/screenshots"
 REPOSITORY = "https://github.com/ImaneMekkaoui1/mekkaoui-imane-examen-sd-enset"
-INK = colors.HexColor("#14253a")
-ACCENT = colors.HexColor("#1e645b")
-MUTED = colors.HexColor("#516477")
+INK = colors.HexColor("#10213a")
+ACCENT = colors.HexColor("#176d68")
+TURQUOISE = colors.HexColor("#59d2c3")
+MUTED = colors.HexColor("#4b5d70")
+LINE = colors.HexColor("#d6e0e9")
+PAPER = colors.HexColor("#f3f6f9")
+MARGIN = 50
+CONTENT_WIDTH = A4[0] - 2 * MARGIN - 12
+
 STYLE = getSampleStyleSheet()
 STYLE.add(ParagraphStyle("Cover", fontName="Helvetica-Bold", fontSize=30, leading=35, textColor=INK))
 STYLE.add(ParagraphStyle("CoverInfo", fontSize=13, leading=21, textColor=MUTED))
-STYLE.add(ParagraphStyle("Section", fontName="Helvetica-Bold", fontSize=21, leading=26, textColor=INK,
-                         spaceBefore=5, spaceAfter=15, keepWithNext=True))
-STYLE.add(ParagraphStyle("Subsection", fontName="Helvetica-Bold", fontSize=12, leading=16, textColor=ACCENT,
-                         spaceBefore=10, spaceAfter=4, keepWithNext=True))
-STYLE.add(ParagraphStyle("Body", fontSize=10.5, leading=16, textColor=INK, spaceAfter=9))
-STYLE.add(ParagraphStyle("Caption", fontName="Helvetica-Oblique", fontSize=9, leading=13, textColor=MUTED,
-                         alignment=TA_CENTER, spaceBefore=5, spaceAfter=13))
+STYLE.add(ParagraphStyle("Section", fontName="Helvetica-Bold", fontSize=22, leading=27,
+                         textColor=INK, spaceAfter=17, keepWithNext=True))
+STYLE.add(ParagraphStyle("Subsection", fontName="Helvetica-Bold", fontSize=10.5, leading=14,
+                         textColor=ACCENT, spaceBefore=9, spaceAfter=4, keepWithNext=True))
+STYLE.add(ParagraphStyle("Body", fontName="Times-Roman", fontSize=12, leading=16.4,
+                         textColor=INK, spaceAfter=8))
+STYLE.add(ParagraphStyle("Caption", fontName="Helvetica", fontSize=9, leading=12,
+                         textColor=MUTED, alignment=TA_LEFT))
+STYLE.add(ParagraphStyle("TableHead", fontName="Helvetica-Bold", fontSize=9, leading=12,
+                         textColor=colors.white))
+STYLE.add(ParagraphStyle("TableCell", fontName="Helvetica", fontSize=9, leading=13,
+                         textColor=INK))
 
 
 class Report(SimpleDocTemplate):
@@ -88,15 +99,20 @@ def chapter(title, blocks):
 
 
 def grid(headers, rows, widths):
-    table = Table([[p(header, "Subsection") for header in headers],
-                   *[[p(cell) for cell in row] for row in rows]], colWidths=widths, repeatRows=1,
-                  hAlign="LEFT")
+    scale = CONTENT_WIDTH / sum(widths)
+    data = [[p(header, "TableHead") for header in headers]]
+    data += [[p(cell, "TableCell") for cell in row] for row in rows]
+    table = Table(data, colWidths=[width * scale for width in widths], repeatRows=1, hAlign="LEFT")
     table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e4f2ed")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f0f4f8")]),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.HexColor("#abd0c2")),
-        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("BACKGROUND", (0, 0), (-1, 0), INK),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [PAPER, colors.white]),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LINEBELOW", (0, 0), (-1, 0), 1.25, TURQUOISE),
+        ("LINEBELOW", (0, 1), (-1, -1), 0.35, LINE),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
     ]))
     return [table, Spacer(1, 10)]
 
@@ -246,6 +262,6 @@ def story():
 
 if __name__ == "__main__":
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    pdf = Report(str(OUTPUT), pagesize=A4, rightMargin=47, leftMargin=47, topMargin=51, bottomMargin=58)
+    pdf = Report(str(OUTPUT), pagesize=A4, rightMargin=MARGIN, leftMargin=MARGIN, topMargin=51, bottomMargin=58)
     pdf.multiBuild(story(), onFirstPage=footer, onLaterPages=footer)
     print(OUTPUT)
