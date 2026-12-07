@@ -10,5 +10,6 @@
 **/playwright-report/
 .data/
 .DS_Store
+__pycache__/
 *.log
 .idea/

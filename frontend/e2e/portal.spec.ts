@@ -32,7 +32,7 @@ test('inscription, détail, virement et transition depuis le portail', async ({ 
 
   await nav.getByRole('button', { name: 'Virements' }).click();
   await page.getByRole('button', { name: 'Créer un virement' }).click();
-  const select = page.getByLabel('Bénéficiaire', { exact: true });
+  const select = page.getByRole('combobox', { name: 'Bénéficiaire', exact: true });
   await select.selectOption({ label: `Nadia ${lastName}` });
   const beneficiaryId = await select.inputValue();
   await page.getByLabel('RIB du compte débité').fill('000000000000000000000044');
@@ -61,7 +61,7 @@ test('inscription, détail, virement et transition depuis le portail', async ({ 
   await expect(page.getByRole('heading', { name: 'Conversation' })).toBeVisible();
   await capture('27-chatbot-interface.png');
   if (process.env.VERIFY_LLM === '1') {
-    await page.getByLabel('Bénéficiaire sélectionné (facultatif)').selectOption(beneficiaryId);
+    await page.getByRole('combobox', { name: 'Bénéficiaire sélectionné (facultatif)' }).selectOption(beneficiaryId);
     await page.getByLabel('Votre question').fill('Donne-moi les informations du bénéficiaire sélectionné.');
     await page.getByRole('button', { name: 'Envoyer' }).click();
     await expect(page.getByText('Consultation en cours…')).toBeVisible();

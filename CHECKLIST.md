@@ -1,21 +1,28 @@
-# Conformité à l’énoncé
+# Tableau de conformité
 
-| Question | Exigence | État initial |
-|---|---|---|
-| 1 | Dépôt privé, nom imposé, commits à 15 min, Maven, PDF, Sheet et Classroom | Maven initialisé. GitHub indique que le dépôt existant est public. CLI installée sans session. |
-| 2 | Architecture et diagramme de classes | À réaliser |
-| 3 | Bénéficiaires CQRS, Event Sourcing et validation RIB | À réaliser |
-| 4 | Virements CQRS, Event Sourcing, règles et transitions | À réaliser |
-| 5 | Chatbot avec vraies consultations MCP | À réaliser |
-| 6 | Discovery, Gateway réactive, Config et Axon Server | À réaliser |
-| 7 | Angular via Gateway | À réaliser |
-| 8 | Docker, tests et déploiement automatisé | À réaliser |
-| 9 | Proposition de sécurité | À rédiger |
+Le sujet comporte deux pages et neuf questions. Les états de cette grille reposent sur les essais consignés dans [VALIDATION.md](VALIDATION.md).
 
-## Environnement observé
+| Question | Exigence du professeur | Implémentation | Fichiers | Preuve | Statut |
+|---|---|---|---|---|---|
+| 1 | Dépôt privé nommé, commits réguliers, modules Maven, rapport, Sheet et Classroom | Dépôt existant renommé et privé, commits horodatés, parent Maven, captures | `pom.xml`, `docs/report/` | Git et GitHub, figure 31 | PARTIEL. Dépôt final et démarches étudiantes en attente. |
+| 2 | Architecture et diagramme de classes global | Cinq diagrammes Mermaid et SVG | `docs/architecture/` | Figures 01 et 02 | VALIDÉ |
+| 3 | Services bénéficiaires, CQRS, Event Sourcing, validation RIB | Agrégat, événement, projection H2 et API QueryGateway | `beneficiary-service/` | Fixtures Axon et HTTP 202, 400, 422 | VALIDÉ |
+| 4 | Services virements, seuil, solde et transitions | Agrégat BigDecimal, requête bénéficiaire Axon interservices, quatre événements et projection H2 | `transfer-service/` | Fixtures Axon, tests API, événements Axon, figure 18 | VALIDÉ |
+| 5 | Chatbot connecté aux lectures MCP | Deux serveurs Streamable HTTP, client Spring AI et Ollama | `chat-bot-service/`, `*McpTools.java` | Six outils appelés, révision du format des réponses en validation | PARTIEL |
+| 6 | Eureka, Gateway réactive, Config Server | Eureka, WebFlux et routes lb://, Config natif, Axon Server Docker | `discovery-service/`, `gateway-service/`, `config-service/`, `config-repo/` | Quatre clients Eureka, source de configuration distante, CORS, appels via Gateway | VALIDÉ |
+| 7 | Interface Angular via Gateway | Dashboard, bénéficiaires, virements, assistant, attente des projections | `frontend/` | Build, 3 tests Vitest et parcours métier Playwright | VALIDÉ |
+| 8 | Compilation, tests, conteneurs et déploiement automatisé | Dockerfiles, Compose, workflow, GHCR et SSH conditionnels | `docker-compose*.yml`, `.github/workflows/ci-cd.yml` | Sept images construites localement et par GitHub Actions | PARTIEL. Démarrage Compose complet en cours. |
+| 9 | Mécanismes de sécurité proposés | Keycloak, OAuth 2.0/OIDC, PKCE, JWT, RBAC, périmètre client, TLS et MCP | `docs/architecture/securite.md`, `securite.svg` | Document et diagramme relus | VALIDÉ pour la proposition |
 
-- Java 21 via Homebrew pour le build. Java 25 dans le shell et Java 27 par défaut pour Maven.
-- Maven 3.10.0, Node 24.20.0, npm 11.19.0, Git 2.50.1.
-- Docker Desktop, moteur 29.7.2. Angular CLI prévue en dépendance du frontend.
-- GitHub CLI installée. `gh auth status` indique une absence de connexion.
-- PDF de deux pages lu intégralement. Le fichier du sujet reste local.
+## Outils et environnement
+
+| Outil | Version constatée |
+|---|---|
+| JDK pour Maven et les services | 21.0.13 Homebrew |
+| Maven | 3.10.0 |
+| Node / npm | 24.20.0 / 11.19.0 |
+| Angular CLI | 21.2, dépendance locale |
+| Docker / Compose | 29.7.2 / 5.5.0 |
+| Git / GitHub CLI | 2.50.1 / 2.106.1 |
+
+Le fichier de l’énoncé reste local. La visibilité publique reste soumise à la confirmation de fin d’épreuve. L’intervalle entre les deux premiers commits a été de 22 min 12 s.

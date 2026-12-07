@@ -8,8 +8,17 @@ if [[ "${1:-}" == stop ]]; then
     for pidfile in .data/run/*.pid; do
         [[ -f "$pidfile" ]] || continue
         pid="$(cat "$pidfile")"
-        if ps -p "$pid" -o args= | grep -Fq -- "$(basename "$pidfile" .pid)/target/"; then
+        if ps -ww -p "$pid" -o args= | grep -Eq -- "($(basename "$pidfile" .pid)/target/|[.]data/run/$(basename "$pidfile" .pid)[.]jar)"; then
             kill "$pid"
+            for _ in $(seq 1 20); do
+                state="$(ps -p "$pid" -o stat= | tr -d ' ' || true)"
+                [[ -n "$state" && "$state" != Z* ]] || break
+                sleep 1
+            done
+            if [[ -n "$state" && "$state" != Z* ]]; then
+                printf 'Le processus %s est toujours actif.\n' "$pid" >&2
+                exit 1
+            fi
         fi
         rm "$pidfile"
     done
@@ -27,7 +36,8 @@ start() {
         printf 'Un service répond déjà sur le port %s.\n' "$port" >&2
         return 1
     fi
-    nohup "$java_bin" -Xmx350m -jar "$jar" >".data/run/$service.log" 2>&1 </dev/null &
+    cp "$jar" ".data/run/$service.jar"
+    nohup "$java_bin" -Xmx350m -jar ".data/run/$service.jar" >".data/run/$service.log" 2>&1 </dev/null &
     local pid=$!
     printf '%s\n' "$pid" > ".data/run/$service.pid"
     for _ in $(seq 1 90); do
@@ -47,5 +57,5 @@ start discovery-service 8761
 start config-service 8888
 start beneficiary-service 8081
 start transfer-service 8082
-start gateway-service 8080
 start chat-bot-service 8083
+start gateway-service 8080

@@ -112,6 +112,12 @@ services:
         condition: service_healthy
       discovery-service:
         condition: service_healthy
+      beneficiary-service:
+        condition: service_healthy
+      transfer-service:
+        condition: service_healthy
+      chat-bot-service:
+        condition: service_healthy
     healthcheck:
       test: [CMD, curl, -fsS, "http://localhost:8080/actuator/health"]
       interval: 8s
